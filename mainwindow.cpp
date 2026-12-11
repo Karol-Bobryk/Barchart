@@ -43,12 +43,14 @@ void MainWindow::loadImageHandler(bool /*_*/) {
 
   displayScaledCurrentImage();
 
-
   // TODO: add calculating bar set
 }
 
 void MainWindow::displayScaledCurrentImage() {
-  ui->image_label->setPixmap(QPixmap::fromImage(source_image).scaled(ui->image_label->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+  ui->image_label->setPixmap(QPixmap::fromImage(source_image)
+                                 .scaled(ui->image_label->size(),
+                                         Qt::KeepAspectRatio,
+                                         Qt::SmoothTransformation));
 }
 
 MainWindow::~MainWindow() { delete ui; }
