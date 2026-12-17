@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>2473</width>
-    <height>1517</height>
+    <width>836</width>
+    <height>615</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -87,9 +87,9 @@
       <item>
        <layout class="QHBoxLayout" name="horizontalLayout_2">
         <item>
-         <widget class="QCheckBox" name="checkBox_2">
+         <widget class="QCheckBox" name="stretch_checkbox">
           <property name="text">
-           <string>CheckBox</string>
+           <string>Stretch histogram</string>
           </property>
          </widget>
         </item>
@@ -143,16 +143,7 @@
     </item>
    </layout>
   </widget>
-  <widget class="QMenuBar" name="menubar">
-   <property name="geometry">
-    <rect>
-     <x>0</x>
-     <y>0</y>
-     <width>2473</width>
-     <height>26</height>
-    </rect>
-   </property>
-  </widget>
+  <widget class="QMenuBar" name="menubar"/>
   <widget class="QStatusBar" name="statusbar"/>
  </widget>
  <customwidgets>
