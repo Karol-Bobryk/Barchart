@@ -28,18 +28,26 @@ class MainWindow : public QMainWindow {
     QImage source_image;
     void displayScaledImage(QImage image);
     QBarSet *calculateBarSet(std::array<double, DOMAIN_SIZE> frequencies);
-    std::array<double, DOMAIN_SIZE> calculateFrequencies(const QImage image);
     void setupAxes(std::array<double, DOMAIN_SIZE> frequency_values);
     void displayImageHistogram(const QImage image);
 
+    static std::array<double, DOMAIN_SIZE>
+    calculateYuvFrequencies(const QImage image);
+    static std::array<double, DOMAIN_SIZE>
+    calculateFrequencies(const QImage image);
+
     static void setVerticalRange(QChart *chart, double min, double max);
     static QImage contrastStretching(const QImage image, int min, int max);
+    static QImage histogramEqualization(const QImage image);
     static std::pair<double, double>
-    calculateStretchTresholds(QBarSet *set, double low_treshold = 0.1,
-                              double high_treshold = 0.99);
+    calculateStretchTresholds(QBarSet *set, double low_threshold = 0.1,
+                              double high_threshold = 0.99);
+
+    std::array<double, DOMAIN_SIZE> calculateEqualizeLUT(const QImage image);
 
   private slots:
     void loadImageHandler(bool /*_*/);
     void stretchHistogramHandler(bool state);
+    void equalizeHistogramHandler(bool state);
 };
 #endif // MAINWINDOW_H

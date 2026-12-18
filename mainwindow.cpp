@@ -28,6 +28,8 @@ MainWindow::MainWindow(QWidget *parent)
             &MainWindow::loadImageHandler);
     connect(ui->stretch_checkbox, &QCheckBox::checkStateChanged, this,
             &MainWindow::stretchHistogramHandler);
+    connect(ui->equalize_checkbox, &QCheckBox::checkStateChanged, this,
+            &MainWindow::equalizeHistogramHandler);
 }
 
 void MainWindow::loadImageHandler(bool /*_*/) {
@@ -69,7 +71,7 @@ void MainWindow::stretchHistogramHandler(bool state) {
             displayScaledImage(image);
             displayImageHistogram(image);
 
-        } catch (std::runtime_error e) {
+        } catch (std::runtime_error &e) {
             ui->stretch_checkbox->setCheckState(Qt::CheckState::Unchecked);
         }
     } else {
@@ -98,25 +100,47 @@ MainWindow::calculateBarSet(std::array<double, DOMAIN_SIZE> frequencies) {
 std::array<double, DOMAIN_SIZE>
 MainWindow::calculateFrequencies(const QImage image) {
 
-    QImage gray_image = image.convertToFormat(QImage::Format_Grayscale8);
+    std::array<double, DOMAIN_SIZE> frequencies{};
 
-    std::array<double, DOMAIN_SIZE> values = {0.0};
+    if (image.isNull())
+        return frequencies;
 
-    const size_t pixel_count = image.width() * image.height();
+    QImage rgb_image = image.convertToFormat(QImage::Format_RGB32);
 
-    const uchar *scanline = nullptr;
+    const size_t pixel_count =
+        static_cast<size_t>(rgb_image.width()) * rgb_image.height();
 
-    for (int y = 0; y < gray_image.height(); ++y) {
+    for (int y = 0; y < rgb_image.height(); ++y) {
 
-        scanline = gray_image.constScanLine(y);
-        for (int x = 0; x < gray_image.width(); ++x)
-            ++values[scanline[x]];
+        const QRgb *scanline =
+            reinterpret_cast<const QRgb *>(rgb_image.constScanLine(y));
+
+        for (int x = 0; x < rgb_image.width(); ++x) {
+
+            const Util::YUV yuv = Util::rgbToYuv(scanline[x]);
+
+            const int luminance = std::clamp(static_cast<int>(yuv.y), 0,
+                                             static_cast<int>(DOMAIN_SIZE - 1));
+
+            ++frequencies[luminance];
+        }
     }
 
-    for (auto &v : values)
-        v *= 100.0 / (double)pixel_count;
+    for (auto &frequency : frequencies)
+        frequency *= 100.0 / static_cast<double>(pixel_count);
 
-    return values;
+    return frequencies;
+}
+
+std::array<double, DOMAIN_SIZE>
+MainWindow::calculateYuvFrequencies(const QImage image) {
+
+    auto frequencies = calculateFrequencies(image);
+
+    for (auto &frequency : frequencies)
+        frequency /= 100.0;
+
+    return frequencies;
 }
 
 void MainWindow::setupAxes(std::array<double, DOMAIN_SIZE> frequency_values) {
@@ -186,6 +210,10 @@ QImage MainWindow::contrastStretching(const QImage image, int min, int max) {
     else
         result_image = image.copy();
 
+    if (max <= min) {
+        return result_image;
+    }
+
     for (int y = 0; y < result_image.height(); ++y) {
         QRgb *line = reinterpret_cast<QRgb *>(result_image.scanLine(y));
 
@@ -204,16 +232,15 @@ QImage MainWindow::contrastStretching(const QImage image, int min, int max) {
 }
 
 std::pair<double, double>
-MainWindow::calculateStretchTresholds(QBarSet *set, double low_treshold,
-                                      double high_treshold) {
-
+MainWindow::calculateStretchTresholds(QBarSet *set, double low_threshold,
+                                      double high_threshold) {
     double sum = 0;
     for (int i = 0; i < set->count(); ++i) {
         sum += (*set)[i];
     }
 
-    double lowerThreshold = sum * lowerThreshold;
-    double upperThreshold = sum * high_treshold;
+    double lowerThreshold = sum * low_threshold;
+    double upperThreshold = sum * high_threshold;
 
     double cumulative = 0;
 
@@ -235,14 +262,75 @@ MainWindow::calculateStretchTresholds(QBarSet *set, double low_treshold,
         cumulative += (*set)[i];
 
         if (cumulative >= upperThreshold) {
-            if (cumulative >= upperThreshold) {
-                max = i;
-                break;
-            }
+            max = i;
+            break;
         }
     }
 
     return {min, max};
+}
+
+QImage MainWindow::histogramEqualization(const QImage image) {
+    std::array<double, DOMAIN_SIZE> frequencies =
+        calculateYuvFrequencies(image);
+
+    std::array<double, DOMAIN_SIZE> lut = {0};
+
+    double sum = 0.0;
+
+    for (int i = 0; i < frequencies.size(); ++i) {
+        sum += frequencies[i];
+        lut[i] = sum;
+    }
+
+    QImage result_image;
+
+    if (image.format() != QImage::Format_RGB32)
+        result_image = image.convertToFormat(QImage::Format_RGB32);
+    else
+        result_image = image.copy();
+
+    QRgb *scanline = nullptr;
+
+    for (int y = 0; y < result_image.height(); ++y) {
+
+        scanline = reinterpret_cast<QRgb *>(result_image.scanLine(y));
+
+        for (int x = 0; x < result_image.width(); ++x) {
+            QRgb &rgb = scanline[x];
+            Util::YUV yuv = Util::rgbToYuv(rgb);
+
+            yuv.y = 255.0 * lut[static_cast<int>(yuv.y)];
+
+            rgb = Util::yuvToRgb(yuv);
+        }
+    }
+
+    return result_image;
+}
+
+void MainWindow::equalizeHistogramHandler(bool state) {
+
+    if (source_image.isNull()) {
+
+        ui->equalize_checkbox->setCheckState(Qt::CheckState::Unchecked);
+        return;
+    }
+
+    if (state) {
+        try {
+            QImage image = histogramEqualization(source_image);
+
+            displayScaledImage(image);
+            displayImageHistogram(image);
+
+        } catch (std::runtime_error &e) {
+            ui->equalize_checkbox->setCheckState(Qt::CheckState::Unchecked);
+        }
+    } else {
+        displayScaledImage(source_image);
+        displayImageHistogram(source_image);
+    }
 }
 
 MainWindow::~MainWindow() { delete ui; }
