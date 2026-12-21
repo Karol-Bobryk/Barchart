@@ -2,6 +2,8 @@
 #include "./ui_mainwindow.h"
 
 #include "Util.h"
+#include "imageeffecthistogramequalizing.h"
+#include "imageeffectstretchhistogram.h"
 #include <QBarCategoryAxis>
 #include <QBarSeries>
 #include <QBarSet>
@@ -55,7 +57,6 @@ void MainWindow::loadImageHandler(bool /*_*/) {
 
 void MainWindow::stretchHistogramHandler(bool state) {
     if (source_image.isNull()) {
-
         ui->stretch_checkbox->setCheckState(Qt::CheckState::Unchecked);
         return;
     }
@@ -66,7 +67,10 @@ void MainWindow::stretchHistogramHandler(bool state) {
 
             auto [min, max] = calculateStretchTresholds(set);
 
-            QImage image = contrastStretching(source_image, min, max);
+            image_process_pipeline = new ImageEffectStretchHistogram(
+                image_process_pipeline, min, max);
+
+            QImage image = image_process_pipeline->apply(source_image);
 
             displayScaledImage(image);
             displayImageHistogram(image);
@@ -75,8 +79,13 @@ void MainWindow::stretchHistogramHandler(bool state) {
             ui->stretch_checkbox->setCheckState(Qt::CheckState::Unchecked);
         }
     } else {
-        displayScaledImage(source_image);
-        displayImageHistogram(source_image);
+        deletePipelineElement(ImageEffect::EffectType::HISTOGRAM_STRETCHING);
+
+        QImage image = (image_process_pipeline) ? image_process_pipeline->apply(source_image)
+                                                : source_image;
+
+        displayScaledImage(image);
+        displayImageHistogram(image);
     }
 }
 
@@ -193,44 +202,6 @@ void MainWindow::setVerticalRange(QChart *chart, double min, double max) {
     }
 }
 
-QImage MainWindow::contrastStretching(const QImage image, int min, int max) {
-
-    if (image.isNull()) {
-        qInfo() << "Cannot stretch a null image";
-        QMessageBox::warning(nullptr, "Image conversion failure",
-                             "Cannot operate on null images");
-        throw std::runtime_error(
-            "Cannot perform contrast stretch on a null image");
-    }
-
-    QImage result_image;
-
-    if (image.format() != QImage::Format_RGB32)
-        result_image = image.convertToFormat(QImage::Format_RGB32);
-    else
-        result_image = image.copy();
-
-    if (max <= min) {
-        return result_image;
-    }
-
-    for (int y = 0; y < result_image.height(); ++y) {
-        QRgb *line = reinterpret_cast<QRgb *>(result_image.scanLine(y));
-
-        for (int x = 0; x < result_image.width(); ++x) {
-            Util::YUV yuv = Util::rgbToYuv(line[x]);
-            QRgb &rgb = line[x];
-
-            yuv.y = std::clamp(255.0 * (yuv.y - min) / (double)(max - min), 0.0,
-                               255.0);
-
-            rgb = Util::yuvToRgb(yuv);
-        }
-    }
-
-    return result_image;
-}
-
 std::pair<double, double>
 MainWindow::calculateStretchTresholds(QBarSet *set, double low_threshold,
                                       double high_threshold) {
@@ -309,6 +280,34 @@ QImage MainWindow::histogramEqualization(const QImage image) {
     return result_image;
 }
 
+void MainWindow::setImageProcessPipeline(ImageEffect *new_pipeline) {
+    if (!image_process_pipeline)
+        delete image_process_pipeline;
+
+    image_process_pipeline = new_pipeline;
+}
+
+void MainWindow::deletePipelineElement(int type) {
+    if (!image_process_pipeline)
+        return;
+    auto head = image_process_pipeline->unlink_type(type);
+    if (head != image_process_pipeline) {
+        delete image_process_pipeline;
+        image_process_pipeline = head;
+
+        qInfo() << "[DELETING EFFECT]" << head;
+        qInfo() << "head: " << head;
+        qInfo() << "image_process_pipeline: " << image_process_pipeline;
+        qInfo() << "image_process_pipeline->type: "
+                << ((image_process_pipeline) ? image_process_pipeline->getType()
+                                             : -1);
+    }
+}
+
+void MainWindow::deletePipelineElement(ImageEffect::EffectType type) {
+    deletePipelineElement(static_cast<int>(type));
+}
+
 void MainWindow::equalizeHistogramHandler(bool state) {
 
     if (source_image.isNull()) {
@@ -319,7 +318,10 @@ void MainWindow::equalizeHistogramHandler(bool state) {
 
     if (state) {
         try {
-            QImage image = histogramEqualization(source_image);
+            image_process_pipeline =
+                new ImageEffectHistogramEqualizing(image_process_pipeline);
+
+            QImage image = image_process_pipeline->apply(source_image);
 
             displayScaledImage(image);
             displayImageHistogram(image);
@@ -328,8 +330,13 @@ void MainWindow::equalizeHistogramHandler(bool state) {
             ui->equalize_checkbox->setCheckState(Qt::CheckState::Unchecked);
         }
     } else {
-        displayScaledImage(source_image);
-        displayImageHistogram(source_image);
+        deletePipelineElement(ImageEffect::EffectType::HISTOGRAM_EQUALIZATION);
+
+        QImage image = (image_process_pipeline) ? image_process_pipeline->apply(source_image)
+                                                : source_image;
+
+        displayScaledImage(image);
+        displayImageHistogram(image);
     }
 }
 

@@ -1,6 +1,7 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
+#include "imageeffect.h"
 #include <QBarSeries>
 #include <QBarSet>
 #include <QMainWindow>
@@ -24,12 +25,16 @@ class MainWindow : public QMainWindow {
   private:
     Ui::MainWindow *ui;
 
-    QBarSeries *graph;
     QImage source_image;
+    QBarSeries *graph = nullptr;
+    ImageEffect *image_process_pipeline = nullptr;
+
     void displayScaledImage(QImage image);
     QBarSet *calculateBarSet(std::array<double, DOMAIN_SIZE> frequencies);
     void setupAxes(std::array<double, DOMAIN_SIZE> frequency_values);
     void displayImageHistogram(const QImage image);
+    void deletePipelineElement(int type);
+    void deletePipelineElement(ImageEffect::EffectType type);
 
     static std::array<double, DOMAIN_SIZE>
     calculateYuvFrequencies(const QImage image);
@@ -37,7 +42,10 @@ class MainWindow : public QMainWindow {
     calculateFrequencies(const QImage image);
 
     static void setVerticalRange(QChart *chart, double min, double max);
-    static QImage contrastStretching(const QImage image, int min, int max);
+
+  private:
+    void setImageProcessPipeline(ImageEffect *new_pipeline);
+
     static QImage histogramEqualization(const QImage image);
     static std::pair<double, double>
     calculateStretchTresholds(QBarSet *set, double low_threshold = 0.1,

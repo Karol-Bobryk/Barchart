@@ -18,6 +18,10 @@ set(PROJECT_SOURCES
         mainwindow.h
         mainwindow.ui
         Util.h
+        imageeffect.h imageeffect.cpp
+        imageeffectstretchhistogram.h imageeffectstretchhistogram.cpp
+        Util.cpp
+        imageeffecthistogramequalizing.h imageeffecthistogramequalizing.cpp
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
