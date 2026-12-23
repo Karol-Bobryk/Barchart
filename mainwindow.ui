@@ -107,6 +107,13 @@
           </property>
          </widget>
         </item>
+        <item>
+         <widget class="QCheckBox" name="percentage_black_selection_checkbox">
+          <property name="text">
+           <string>Percentage black selection</string>
+          </property>
+         </widget>
+        </item>
        </layout>
       </item>
       <item>

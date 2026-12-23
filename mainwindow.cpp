@@ -5,6 +5,7 @@
 #include "Util.h"
 #include "imageeffectbinarize.h"
 #include "imageeffecthistogramequalizing.h"
+#include "imageeffectpercentageblackselection.h"
 #include "imageeffectstretchhistogram.h"
 #include <QBarCategoryAxis>
 #include <QBarSeries>
@@ -36,6 +37,10 @@ MainWindow::MainWindow(QWidget *parent)
             &MainWindow::equalizeHistogramHandler);
     connect(ui->binarize_threshold_checkbox, &QCheckBox::checkStateChanged,
             this, &MainWindow::binarizeImageHandler);
+
+    connect(ui->percentage_black_selection_checkbox,
+            &QCheckBox::checkStateChanged, this,
+            &MainWindow::blackPercentageSelectionHandler);
 }
 
 void MainWindow::loadImageHandler(bool /*_*/) {
@@ -378,6 +383,49 @@ void MainWindow::binarizeImageHandler(bool state) {
         }
     } else {
         deletePipelineElement(ImageEffect::EffectType::BINARIZATION);
+
+        QImage image = (image_process_pipeline)
+                           ? image_process_pipeline->apply(source_image)
+                           : source_image;
+
+        displayScaledImage(image);
+        displayImageHistogram(image);
+    }
+}
+
+void MainWindow::blackPercentageSelectionHandler(bool state) {
+
+    if (source_image.isNull()) {
+        ui->percentage_black_selection_checkbox->setCheckState(
+            Qt::CheckState::Unchecked);
+        return;
+    }
+
+    if (state) {
+        try {
+            float user_black_percent_threshold =
+                ModalValueGrabber::getFloatFromUser(this);
+
+            if (user_black_percent_threshold == 0.0f) {
+                ui->percentage_black_selection_checkbox->setCheckState(
+                    Qt::CheckState::Unchecked);
+                return;
+            }
+
+            image_process_pipeline = new ImageEffectPercentageBlackSelection(
+                image_process_pipeline, user_black_percent_threshold);
+
+            QImage image = image_process_pipeline->apply(source_image);
+
+            displayScaledImage(image);
+            displayImageHistogram(image);
+
+        } catch (std::runtime_error &e) {
+            ui->percentage_black_selection_checkbox->setCheckState(
+                Qt::CheckState::Unchecked);
+        }
+    } else {
+        deletePipelineElement(ImageEffect::EffectType::PERCENT_BLACK);
 
         QImage image = (image_process_pipeline)
                            ? image_process_pipeline->apply(source_image)

@@ -19,17 +19,17 @@ QImage ImageEffectBinarize::apply(QImage image) {
     std::array<int, 256> lut = {0};
 
     for (int i = 0; i < lut.size(); ++i) {
-        lut[i] = (i < threshold) * 255;
+        lut[i] = (i >= threshold) * 255;
     }
 
     QImage result_image;
 
     constexpr QImage::Format desired_format = QImage::Format_Grayscale8;
 
-    if (image.format() != desired_format)
-        result_image = image.convertToFormat(desired_format);
+    if (transformed_image.format() != desired_format)
+        result_image = transformed_image.convertToFormat(desired_format);
     else
-        result_image = image;
+        result_image = transformed_image;
 
     uchar *scanline = nullptr;
 

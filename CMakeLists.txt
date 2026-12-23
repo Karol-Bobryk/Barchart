@@ -25,6 +25,7 @@ set(PROJECT_SOURCES
         ModalValueGrabber.hpp
         userinpututil.h userinpututil.cpp
         imageeffectbinarize.h imageeffectbinarize.cpp
+        imageeffectpercentageblackselection.h imageeffectpercentageblackselection.cpp
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
