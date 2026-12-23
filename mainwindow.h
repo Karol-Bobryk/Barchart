@@ -57,5 +57,6 @@ class MainWindow : public QMainWindow {
     void loadImageHandler(bool /*_*/);
     void stretchHistogramHandler(bool state);
     void equalizeHistogramHandler(bool state);
+    void binarizeImageHandler(bool state);
 };
 #endif // MAINWINDOW_H

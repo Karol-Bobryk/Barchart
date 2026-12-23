@@ -22,6 +22,9 @@ set(PROJECT_SOURCES
         imageeffectstretchhistogram.h imageeffectstretchhistogram.cpp
         Util.cpp
         imageeffecthistogramequalizing.h imageeffecthistogramequalizing.cpp
+        ModalValueGrabber.hpp
+        userinpututil.h userinpututil.cpp
+        imageeffectbinarize.h imageeffectbinarize.cpp
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)

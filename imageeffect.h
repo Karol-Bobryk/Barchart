@@ -19,6 +19,7 @@ class ImageEffect {
         NONE = 0,
         HISTOGRAM_STRETCHING = 1,
         HISTOGRAM_EQUALIZATION = 2,
+        BINARIZATION = 3,
     };
 };
 

@@ -14,8 +14,10 @@ ImageEffect *ImageEffectHistogramEqualizing::unlink_type(int type) {
 
 QImage ImageEffectHistogramEqualizing::apply(QImage image) {
 
+    QImage transformed_image = ImageEffectDecorator::apply(image);
+
     std::array<double, VALUES_SIZE> frequencies =
-        calculateYuvFrequencies(image);
+        calculateYuvFrequencies(transformed_image);
 
     std::array<double, VALUES_SIZE> lut = {0};
 
@@ -29,9 +31,9 @@ QImage ImageEffectHistogramEqualizing::apply(QImage image) {
     QImage result_image;
 
     if (image.format() != QImage::Format_RGB32)
-        result_image = image.convertToFormat(QImage::Format_RGB32);
+        result_image = transformed_image.convertToFormat(QImage::Format_RGB32);
     else
-        result_image = image.copy();
+        result_image = transformed_image;
 
     QRgb *scanline = nullptr;
 

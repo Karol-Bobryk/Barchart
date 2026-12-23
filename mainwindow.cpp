@@ -1,7 +1,9 @@
 #include "mainwindow.h"
 #include "./ui_mainwindow.h"
 
+#include "ModalValueGrabber.hpp"
 #include "Util.h"
+#include "imageeffectbinarize.h"
 #include "imageeffecthistogramequalizing.h"
 #include "imageeffectstretchhistogram.h"
 #include <QBarCategoryAxis>
@@ -32,6 +34,8 @@ MainWindow::MainWindow(QWidget *parent)
             &MainWindow::stretchHistogramHandler);
     connect(ui->equalize_checkbox, &QCheckBox::checkStateChanged, this,
             &MainWindow::equalizeHistogramHandler);
+    connect(ui->binarize_threshold_checkbox, &QCheckBox::checkStateChanged,
+            this, &MainWindow::binarizeImageHandler);
 }
 
 void MainWindow::loadImageHandler(bool /*_*/) {
@@ -81,8 +85,9 @@ void MainWindow::stretchHistogramHandler(bool state) {
     } else {
         deletePipelineElement(ImageEffect::EffectType::HISTOGRAM_STRETCHING);
 
-        QImage image = (image_process_pipeline) ? image_process_pipeline->apply(source_image)
-                                                : source_image;
+        QImage image = (image_process_pipeline)
+                           ? image_process_pipeline->apply(source_image)
+                           : source_image;
 
         displayScaledImage(image);
         displayImageHistogram(image);
@@ -332,8 +337,51 @@ void MainWindow::equalizeHistogramHandler(bool state) {
     } else {
         deletePipelineElement(ImageEffect::EffectType::HISTOGRAM_EQUALIZATION);
 
-        QImage image = (image_process_pipeline) ? image_process_pipeline->apply(source_image)
-                                                : source_image;
+        QImage image = (image_process_pipeline)
+                           ? image_process_pipeline->apply(source_image)
+                           : source_image;
+
+        displayScaledImage(image);
+        displayImageHistogram(image);
+    }
+}
+
+void MainWindow::binarizeImageHandler(bool state) {
+
+    if (source_image.isNull()) {
+        ui->binarize_threshold_checkbox->setCheckState(
+            Qt::CheckState::Unchecked);
+        return;
+    }
+
+    if (state) {
+        try {
+            float user_threshold = ModalValueGrabber::getFloatFromUser(this);
+
+            if (user_threshold == 0.0f) {
+                ui->binarize_threshold_checkbox->setCheckState(
+                    Qt::CheckState::Unchecked);
+                return;
+            }
+
+            image_process_pipeline =
+                new ImageEffectBinarize(image_process_pipeline, user_threshold);
+
+            QImage image = image_process_pipeline->apply(source_image);
+
+            displayScaledImage(image);
+            displayImageHistogram(image);
+
+        } catch (std::runtime_error &e) {
+            ui->binarize_threshold_checkbox->setCheckState(
+                Qt::CheckState::Unchecked);
+        }
+    } else {
+        deletePipelineElement(ImageEffect::EffectType::BINARIZATION);
+
+        QImage image = (image_process_pipeline)
+                           ? image_process_pipeline->apply(source_image)
+                           : source_image;
 
         displayScaledImage(image);
         displayImageHistogram(image);
