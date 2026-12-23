@@ -177,7 +177,7 @@ void MainWindow::setupAxes(std::array<double, DOMAIN_SIZE> frequency_values) {
 
         setVerticalRange(chart, 0, highest_frequency);
 
-        for (int i = 0; i < DOMAIN_SIZE; ++i)
+        for (int i = 0; i < (int)DOMAIN_SIZE; ++i)
             categories.append(QString::number(i));
 
         axis->setCategories(categories);
@@ -254,7 +254,7 @@ QImage MainWindow::histogramEqualization(const QImage image) {
 
     double sum = 0.0;
 
-    for (int i = 0; i < frequencies.size(); ++i) {
+    for (int i = 0; i < (int)frequencies.size(); ++i) {
         sum += frequencies[i];
         lut[i] = sum;
     }
