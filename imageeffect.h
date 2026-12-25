@@ -21,6 +21,7 @@ class ImageEffect {
         HISTOGRAM_EQUALIZATION = 2,
         BINARIZATION = 3,
         PERCENT_BLACK = 4,
+        MEAN_ITERATIVE = 5,
     };
 };
 

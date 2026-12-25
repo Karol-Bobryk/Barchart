@@ -114,6 +114,13 @@
           </property>
          </widget>
         </item>
+        <item>
+         <widget class="QCheckBox" name="mean_iterative_selection_checkbox">
+          <property name="text">
+           <string>Mean Iterative Selection</string>
+          </property>
+         </widget>
+        </item>
        </layout>
       </item>
       <item>

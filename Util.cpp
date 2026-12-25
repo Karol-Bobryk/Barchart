@@ -44,3 +44,24 @@ QImage Util::applyGrayscaleLUT(QImage image, std::array<int, 256> lut) {
 
     return image;
 }
+
+std::array<int, 256>
+Util::calculateValueOccurencesGrayscale(const QImage image) {
+
+    std::array<int, 256> values = {0};
+
+    if (image.isNull())
+        return values;
+
+    QImage rgb_image =
+        Util::getDesiredImageFormat(image, QImage::Format::Format_Grayscale8);
+
+    for (int y = 0; y < rgb_image.height(); ++y) {
+
+        const uchar *scanline = rgb_image.constScanLine(y);
+        for (int x = 0; x < rgb_image.width(); ++x)
+            ++values[scanline[x]];
+    }
+
+    return values;
+}

@@ -11,7 +11,6 @@ class ImageEffectPercentageBlackSelection : public ImageEffectDecorator {
     ImageEffect *unlink_type(int type = 0) override;
     QImage apply(QImage image) override;
     static int calculate_threshold(const QImage image, double percent);
-    static std::array<int, 256> calculateValueOccurences(const QImage image);
 };
 
 #endif // IMAGEEFFECTPERCENTAGEBLACKSELECTION_H

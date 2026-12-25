@@ -26,6 +26,7 @@ set(PROJECT_SOURCES
         userinpututil.h userinpututil.cpp
         imageeffectbinarize.h imageeffectbinarize.cpp
         imageeffectpercentageblackselection.h imageeffectpercentageblackselection.cpp
+        imageeffectmeaniterativeselection.h imageeffectmeaniterativeselection.cpp
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)

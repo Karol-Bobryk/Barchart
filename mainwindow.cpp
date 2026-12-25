@@ -5,6 +5,7 @@
 #include "Util.h"
 #include "imageeffectbinarize.h"
 #include "imageeffecthistogramequalizing.h"
+#include "imageeffectmeaniterativeselection.h"
 #include "imageeffectpercentageblackselection.h"
 #include "imageeffectstretchhistogram.h"
 #include <QBarCategoryAxis>
@@ -37,10 +38,12 @@ MainWindow::MainWindow(QWidget *parent)
             &MainWindow::equalizeHistogramHandler);
     connect(ui->binarize_threshold_checkbox, &QCheckBox::checkStateChanged,
             this, &MainWindow::binarizeImageHandler);
-
     connect(ui->percentage_black_selection_checkbox,
             &QCheckBox::checkStateChanged, this,
             &MainWindow::blackPercentageSelectionHandler);
+    connect(ui->mean_iterative_selection_checkbox,
+            &QCheckBox::checkStateChanged, this,
+            &MainWindow::meanIterativeSelectionHandler);
 }
 
 void MainWindow::loadImageHandler(bool /*_*/) {
@@ -59,9 +62,16 @@ void MainWindow::loadImageHandler(bool /*_*/) {
     if (source_image.isNull())
         throw "failed to write to an image";
 
-    displayScaledImage(source_image);
+    QImage result_image;
 
-    displayImageHistogram(source_image);
+    if (image_process_pipeline)
+        result_image = image_process_pipeline->apply(source_image);
+    else
+        result_image = source_image;
+
+    displayScaledImage(result_image);
+
+    displayImageHistogram(result_image);
 }
 
 void MainWindow::stretchHistogramHandler(bool state) {
@@ -426,6 +436,40 @@ void MainWindow::blackPercentageSelectionHandler(bool state) {
         }
     } else {
         deletePipelineElement(ImageEffect::EffectType::PERCENT_BLACK);
+
+        QImage image = (image_process_pipeline)
+                           ? image_process_pipeline->apply(source_image)
+                           : source_image;
+
+        displayScaledImage(image);
+        displayImageHistogram(image);
+    }
+}
+
+void MainWindow::meanIterativeSelectionHandler(bool state) {
+
+    if (source_image.isNull()) {
+        ui->mean_iterative_selection_checkbox->setCheckState(
+            Qt::CheckState::Unchecked);
+        return;
+    }
+
+    if (state) {
+        try {
+            image_process_pipeline =
+                new ImageEffectMeanIterativeSelection(image_process_pipeline);
+
+            QImage image = image_process_pipeline->apply(source_image);
+
+            displayScaledImage(image);
+            displayImageHistogram(image);
+
+        } catch (std::runtime_error &e) {
+            ui->mean_iterative_selection_checkbox->setCheckState(
+                Qt::CheckState::Unchecked);
+        }
+    } else {
+        deletePipelineElement(ImageEffect::EffectType::MEAN_ITERATIVE);
 
         QImage image = (image_process_pipeline)
                            ? image_process_pipeline->apply(source_image)

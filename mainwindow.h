@@ -59,5 +59,6 @@ class MainWindow : public QMainWindow {
     void equalizeHistogramHandler(bool state);
     void binarizeImageHandler(bool state);
     void blackPercentageSelectionHandler(bool state);
+    void meanIterativeSelectionHandler(bool state);
 };
 #endif // MAINWINDOW_H

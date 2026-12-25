@@ -18,5 +18,7 @@ QRgb yuvToRgb(YUV pixel);
 QImage getDesiredImageFormat(QImage image, QImage::Format format);
 
 QImage applyGrayscaleLUT(QImage image, std::array<int, 256> lut);
+
+std::array<int, 256> calculateValueOccurencesGrayscale(const QImage image);
 } // namespace Util
 #endif // UTIL_H
